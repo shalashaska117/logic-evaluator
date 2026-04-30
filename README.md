@@ -1,50 +1,49 @@
-# Logical Expression Evaluator — Appunti
+# Logical Expression Evaluator — Notes
 
-## 1. Introduzione
+## 1. Introduction
 
-Il progetto implementa un sistema completo per l’analisi, la valutazione e la minimizzazione di espressioni logiche proposizionali.
+This project implements a complete system for the analysis, evaluation, and minimization of propositional logic expressions.
 
-Dato un input testuale (ad esempio `A AND (B OR C)`), il sistema esegue una pipeline composta da:
+Given a textual input, for example `A AND (B OR C)`, the system executes a pipeline composed of:
 
-- analisi lessicale (tokenizer)
-- analisi sintattica (parser)
-- costruzione dell’AST
-- valutazione logica
-- generazione della truth table
-- estrazione dei mintermini
-- minimizzazione tramite Quine-McCluskey e Petrick
-- verifica della minimalità
-- visualizzazione tramite mappa di Karnaugh
+- lexical analysis (tokenizer)
+- syntactic analysis (parser)
+- AST construction
+- logical evaluation
+- truth table generation
+- minterm extraction
+- minimization using Quine-McCluskey and Petrick
+- minimality verification
+- visualization through a Karnaugh map
 
-L’obiettivo è fornire una rappresentazione strutturata e una forma ottimizzata dell’espressione.
+The goal is to provide both a structured representation and an optimized form of the expression.
 
 ---
 
-## 2. Architettura del sistema
+## 2. System Architecture
 
-Il sistema è organizzato in moduli indipendenti, ciascuno responsabile di una fase della pipeline:
+The system is organized into independent modules, each responsible for a specific stage of the pipeline:
 
-
+```text
 Input → Tokenizer → Parser → AST → Evaluator
 → Truth Table → Minterms → Minimization
 → Minimality → Karnaugh Map
+```
 
-
-Questa separazione garantisce modularità, riusabilità e facilità di testing.
+This separation ensures modularity, reusability, and ease of testing.
 
 ---
 
-## 3. Rappresentazione interna: Abstract Syntax Tree
+## 3. Internal Representation: Abstract Syntax Tree
 
-L’espressione logica viene rappresentata come un **Abstract Syntax Tree (AST)**.
+The logical expression is represented as an **Abstract Syntax Tree (AST)**.
 
-- I nodi interni rappresentano operatori logici (`AND`, `OR`, `NOT`, ecc.)
-- Le foglie rappresentano variabili o costanti (`TRUE`, `FALSE`)
+- Internal nodes represent logical operators (`AND`, `OR`, `NOT`, etc.)
+- Leaves represent variables or constants (`TRUE`, `FALSE`)
 
-Esempio:
+Example:
 
-
-```
+```text
 A AND (B OR C)
 
         AND
@@ -54,91 +53,91 @@ A AND (B OR C)
           B    C
 ```
 
-Il file `node.py` definisce la struttura del nodo e i metodi di supporto (`is_variable`, `is_constant`, ecc.).
+The file `node.py` defines the node structure and the supporting methods (`is_variable`, `is_constant`, etc.).
 
 ---
 
-## 4. Analisi lessicale e sintattica
+## 4. Lexical and Syntactic Analysis
 
 ### Tokenizer (`tokenizer.py`)
 
-Trasforma la stringa in una sequenza di token:
+It transforms the input string into a sequence of tokens:
 
-
+```text
 "A AND B" → [VAR:A, AND, VAR:B]
+```
 
+It supports:
 
-Supporta:
-
-- operatori: `NOT`, `AND`, `OR`, `XOR`, `NAND`, `NOR`, `IMPLIES`, `IFF`
-- costanti: `TRUE`, `FALSE`
-- parentesi
+- operators: `NOT`, `AND`, `OR`, `XOR`, `NAND`, `NOR`, `IMPLIES`, `IFF`
+- constants: `TRUE`, `FALSE`
+- parentheses
 
 ---
 
 ### Parser (`logic_parser.py`)
 
-Il parser è di tipo **recursive descent** e rispetta la precedenza degli operatori:
+The parser is a **recursive descent parser** and respects operator precedence:
 
-
+```text
 IFF < IMPLIES < OR < XOR < NOR < AND < NAND < NOT
+```
 
+It builds the AST while ensuring:
 
-Costruisce l’AST garantendo:
-
-- corretta associatività
-- gestione delle parentesi
-- rilevazione di errori sintattici
+- correct associativity
+- proper handling of parentheses
+- detection of syntactic errors
 
 ---
 
-## 5. Valutazione dell’espressione
+## 5. Expression Evaluation
 
-Il modulo `evaluator.py` valuta ricorsivamente l’AST.
+The `evaluator.py` module recursively evaluates the AST.
 
-Esempi:
+Examples:
 
 - `AND`: `left AND right`
 - `NOT`: `NOT operand`
 - `IMPLIES`: `NOT A OR B`
-- `IFF`: equivalenza logica
+- `IFF`: logical equivalence
 
-Il risultato è un valore booleano (`True` / `False`).
+The result is a Boolean value (`True` / `False`).
 
 ---
 
-## 6. Truth Table e mintermini
+## 6. Truth Table and Minterms
 
 ### Truth Table (`truth_table.py`)
 
-Genera tutte le combinazioni possibili delle variabili (2ⁿ) e valuta l’espressione per ciascuna.
+It generates all possible combinations of the variables (2ⁿ) and evaluates the expression for each one.
 
-Può anche mostrare i risultati delle sotto-espressioni intermedie.
+It can also display the results of intermediate sub-expressions.
 
 ---
 
 ### Minterms (`minterms.py`)
 
-Estrae gli indici delle combinazioni per cui la funzione è vera.
+It extracts the indices of the combinations for which the function is true.
 
-Esempi:
+Examples:
 
 - `A OR B → [1, 2, 3]`
 - `TRUE → [0]`
 - `FALSE → []`
 
-Questo passaggio è fondamentale per la minimizzazione.
+This step is essential for minimization.
 
 ---
 
-## 7. Minimizzazione booleana
+## 7. Boolean Minimization
 
-La minimizzazione è implementata tramite:
+Minimization is implemented through:
 
-- **Quine-McCluskey** → generazione degli implicanti primi
-- **Petrick’s Method** → selezione della copertura minima
+- **Quine-McCluskey** → generation of prime implicants
+- **Petrick’s Method** → selection of the minimum cover
 
-File principali:
+Main files:
 
 - `quine_mccluskey.py`
 - `qm_*`
@@ -146,61 +145,64 @@ File principali:
 
 ---
 
-### Output della minimizzazione
+### Minimization Output
 
-Il sistema produce due forme:
+The system produces two forms:
 
-#### Forma verbosa
+#### Verbose form
 
+```text
 (A AND C) OR (A AND B)
+```
 
+#### Compact form (Boolean algebra)
 
-#### Forma compatta (algebra booleana)
-
+```text
 AC + AB
+```
 
-
-La forma compatta è più adatta alla rappresentazione tramite Karnaugh map.
+The compact form is more suitable for representation through a Karnaugh map.
 
 ---
 
-## 8. Verifica della minimalità
+## 8. Minimality Verification
 
-Il problema principale è che operatori come `XOR` o `NAND` non sono direttamente confrontabili con la forma SOP.
+The main issue is that operators such as `XOR` or `NAND` are not directly comparable with the SOP form.
 
-### Soluzione adottata
+### Adopted Solution
 
-1. **Normalizzazione** (`normalize.py`)
-   - converte tutte le espressioni in termini di `AND`, `OR`, `NOT`
+1. **Normalization** (`normalize.py`)
+   - converts all expressions into terms of `AND`, `OR`, and `NOT`
 
-2. **Funzione di costo**
+2. **Cost function**
 
-costo = (numero di termini OR, numero di letterali)
+```text
+cost = (number of OR terms, number of literals)
+```
 
+3. **Criterion**
 
-3. **Criterio**
-
+```text
 original_cost ≤ minimized_cost
+```
 
-
-Questo permette di considerare anche forme fattorizzate (es. `A(B + C)`) come equivalenti o migliori della forma SOP.
+This also allows factored forms, for example `A(B + C)`, to be considered equivalent to or better than the SOP form.
 
 ---
 
 ## 9. Karnaugh Map
 
-Il modulo `kmap.py` genera mappe di Karnaugh per 2–4 variabili.
+The `kmap.py` module generates Karnaugh maps for 2–4 variables.
 
-Caratteristiche:
+Features:
 
-- utilizzo del **Gray code**
-- disposizione corretta delle celle
-- coerenza con i mintermini
+- use of **Gray code**
+- correct cell arrangement
+- consistency with the minterms
 
-Esempio:
+Example:
 
-
-```
+```text
 AB\CD   00  01  11  10
 -----------------------
 00       1   1   0   1
@@ -209,68 +211,65 @@ AB\CD   00  01  11  10
 11       1   1   1   1
 ```
 
-...
-
-
-La mappa è utile per visualizzare la funzione e validare la minimizzazione.
+The map is useful for visualizing the function and validating the minimization.
 
 ---
 
-## 10. Programma principale
+## 10. Main Program
 
-Il file `main.py` coordina l’intero processo:
+The `main.py` file coordinates the entire process:
 
-1. input utente
-2. tokenizzazione
+1. user input
+2. tokenization
 3. parsing
-4. stampa AST
+4. AST printing
 5. truth table
-6. mintermini
-7. minimizzazione
-8. analisi di minimalità
+6. minterms
+7. minimization
+8. minimality analysis
 9. Karnaugh map
 
-Include gestione degli errori sintattici e runtime.
+It includes handling for syntactic and runtime errors.
 
 ---
 
 ## 11. Testing
 
-Il file `test_program.py` esegue test automatici su:
+The `test_program.py` file runs automatic tests on:
 
-- costanti (`TRUE`, `FALSE`)
-- operatori base
-- tautologie e contraddizioni
-- espressioni complesse
-- errori sintattici
+- constants (`TRUE`, `FALSE`)
+- basic operators
+- tautologies and contradictions
+- complex expressions
+- syntactic errors
 
-Verifica:
+It verifies:
 
-- correttezza dei mintermini
-- coerenza della minimizzazione
-- validità della K-map
+- correctness of the minterms
+- consistency of the minimization
+- validity of the K-map
 
 ---
 
-## 12. Conclusioni
+## 12. Conclusions
 
-Il progetto realizza un sistema completo per la manipolazione di espressioni logiche, integrando:
+The project implements a complete system for manipulating logical expressions, integrating:
 
-- parsing formale
-- valutazione semantica
-- ottimizzazione booleana
-- rappresentazione compatta
+- formal parsing
+- semantic evaluation
+- Boolean optimization
+- compact representation
 
-Punti di forza:
+Strengths:
 
-- architettura modulare
-- supporto per operatori avanzati
-- minimizzazione automatica
-- doppia rappresentazione (verbosa e compatta)
+- modular architecture
+- support for advanced operators
+- automatic minimization
+- dual representation (verbose and compact)
 
-Limiti:
+Limitations:
 
-- Karnaugh limitata a 4 variabili
-- criterio di minimalità basato su metrica strutturale
+- Karnaugh maps are limited to 4 variables
+- the minimality criterion is based on a structural metric
 
-Nel complesso, il sistema può essere visto come un **mini-compilatore logico**, che unisce teoria dell’algebra booleana e implementazione pratica.
+Overall, the system can be seen as a **mini logic compiler**, combining Boolean algebra theory with practical implementation.
